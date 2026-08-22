@@ -1,0 +1,219 @@
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+
+export interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  user_id?: string;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QualityIssue {
+  type: string;
+  severity: "info" | "warning" | "error";
+  message: string;
+  location: string;
+}
+
+export interface DatasetSummary {
+  row_count: number;
+  column_count: number;
+  duplicate_rows: number;
+  duplicate_percentage: number;
+  total_missing_cells: number;
+  missing_percentage: number;
+  quality_score: number;
+  quality_rating: "Excellent" | "Good" | "Fair" | "Poor";
+  issues: QualityIssue[];
+  warnings: string[];
+}
+
+export interface NumericStats {
+  min?: number;
+  max?: number;
+  mean?: number;
+  median?: number;
+  std?: number;
+}
+
+export interface CategoricalFrequency {
+  value: string;
+  count: number;
+}
+
+export interface ColumnProfile {
+  name: string;
+  data_type: string;
+  missing_count: number;
+  missing_percentage: number;
+  unique_count: number;
+  unique_percentage: number;
+  numeric_stats?: NumericStats;
+  top_values?: CategoricalFrequency[];
+}
+
+export interface Dataset {
+  id: string;
+  project_id: string;
+  name: string;
+  description?: string;
+  original_filename: string;
+  file_type: "csv" | "parquet" | string;
+  file_size: number;
+  status: "uploaded" | "processing" | "ready" | "failed" | string;
+  error_message?: string;
+  row_count: number;
+  column_count: number;
+  profile_summary?: DatasetSummary;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DatasetProfileResponse {
+  dataset_id: string;
+  summary: DatasetSummary;
+  columns: ColumnProfile[];
+}
+
+export interface PreprocessingConfig {
+  test_size: number;
+  random_state: number;
+  averaging_strategy: string;
+}
+
+export interface ConfusionMatrixData {
+  labels: string[];
+  matrix: number[][];
+}
+
+export interface Experiment {
+  id: string;
+  project_id: string;
+  dataset_id: string;
+  name: string;
+  description?: string;
+  problem_type: "classification" | "regression" | string;
+  target_column: string;
+  feature_columns: string[];
+  model_type: string;
+  model_parameters: Record<string, any>;
+  preprocessing_config: PreprocessingConfig;
+  status: "created" | "training" | "completed" | "failed" | string;
+  error_message?: string;
+  metrics?: Record<string, any>;
+  confusion_matrix?: ConfusionMatrixData;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExperimentCreatePayload {
+  dataset_id: string;
+  name: string;
+  description?: string;
+  problem_type: "classification" | "regression";
+  target_column: string;
+  feature_columns: string[];
+  model_type: string;
+  model_parameters?: Record<string, any>;
+  preprocessing_config?: Partial<PreprocessingConfig>;
+}
+
+async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const url = `${API_BASE_URL}${endpoint}`;
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options?.headers || {}),
+    },
+  });
+
+  const json = await response.json();
+
+  if (!response.ok) {
+    const errorMsg = json.detail || json.message || `HTTP ${response.status} Error`;
+    throw new Error(errorMsg);
+  }
+
+  return json.data;
+}
+
+export async function fetchProjects(): Promise<Project[]> {
+  return request<Project[]>("/projects");
+}
+
+export async function createProject(name: string, description?: string): Promise<Project> {
+  return request<Project>("/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, description }),
+  });
+}
+
+export async function fetchProjectDatasets(projectId: string): Promise<Dataset[]> {
+  return request<Dataset[]>(`/projects/${projectId}/datasets`);
+}
+
+export async function fetchDataset(datasetId: string): Promise<Dataset> {
+  return request<Dataset>(`/datasets/${datasetId}`);
+}
+
+export async function fetchDatasetProfile(datasetId: string): Promise<DatasetProfileResponse> {
+  return request<DatasetProfileResponse>(`/datasets/${datasetId}/profile`);
+}
+
+export async function uploadDataset(
+  projectId: string,
+  file: File,
+  name?: string,
+  description?: string
+): Promise<Dataset> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (name) formData.append("name", name);
+  if (description) formData.append("description", description);
+
+  return request<Dataset>(`/projects/${projectId}/datasets`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function deleteDataset(datasetId: string): Promise<void> {
+  await request<{ id: string }>(`/datasets/${datasetId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function fetchProjectExperiments(projectId: string): Promise<Experiment[]> {
+  return request<Experiment[]>(`/projects/${projectId}/experiments`);
+}
+
+export async function createExperiment(
+  projectId: string,
+  payload: ExperimentCreatePayload
+): Promise<Experiment> {
+  return request<Experiment>(`/projects/${projectId}/experiments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function runExperiment(experimentId: string): Promise<Experiment> {
+  return request<Experiment>(`/experiments/${experimentId}/run`, {
+    method: "POST",
+  });
+}
+
+export async function fetchExperiment(experimentId: string): Promise<Experiment> {
+  return request<Experiment>(`/experiments/${experimentId}`);
+}
+
+export async function deleteExperiment(experimentId: string): Promise<void> {
+  await request<{ id: string }>(`/experiments/${experimentId}`, {
+    method: "DELETE",
+  });
+}

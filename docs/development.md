@@ -1,0 +1,31 @@
+# Bheem — Developer Setup Guide
+
+## Running Phase 4 ML Environment
+
+### 1. Start MongoDB
+Ensure MongoDB is running locally at `mongodb://localhost:27017`.
+
+### 2. Start Backend (FastAPI)
+```bash
+cd backend
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+### 3. Start Frontend (Next.js)
+```bash
+cd frontend
+npm run dev
+```
+
+### 4. Run Automated Backend Tests
+```bash
+cd backend
+python -m pytest -v
+```
+
+### 5. Run Frontend Typecheck & Build
+```bash
+cd frontend
+npx tsc --noEmit
+npm run build
+```

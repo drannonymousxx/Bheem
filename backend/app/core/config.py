@@ -1,0 +1,32 @@
+from typing import List, Union
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    MONGODB_URI: str = "mongodb://localhost:27017"
+    MONGODB_DATABASE: str = "bheem"
+    MONGODB_DATABASE_TEST: str = "bheem_test"
+    API_V1_PREFIX: str = "/api/v1"
+    CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000"]
+    STORAGE_DIR: str = "storage/uploads"
+    MAX_DATASET_SIZE_MB: int = 100
+    MAX_TRAINING_ROWS: int = 50000
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    def parse_cors_origins(cls, v: Union[List[str], str]) -> List[str]:
+        if isinstance(v, str):
+            if v.startswith("[") and v.endswith("]"):
+                import json
+                return json.loads(v)
+            return [i.strip() for i in v.split(",")]
+        return v
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+
+settings = Settings()
