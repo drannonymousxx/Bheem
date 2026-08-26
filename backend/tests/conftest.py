@@ -13,7 +13,7 @@ from app.main import app
 TEST_DB_NAME = settings.MONGODB_DATABASE_TEST or "bheem_test"
 
 
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture
 async def test_db_client() -> AsyncGenerator[AsyncMongoClient, None]:
     """Session fixture establishing connection to test MongoDB instance."""
     client = AsyncMongoClient(settings.MONGODB_URI, serverSelectionTimeoutMS=2000)

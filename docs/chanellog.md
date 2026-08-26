@@ -1,8 +1,15 @@
 # Project Revision History (Changelog)
 
-## [0.4.0] - 2026-08-23
+## [0.4.0] - 2026-08-27
 
-### Phase 4 — ML Pipeline + Experiment Tracking
+### Phase 4 — ML Pipeline + Experiment Tracking (Verified & Complete)
+
+#### Verified & Fixed
+- **MongoDB Event-Loop Lifecycle Fix**: Resolved `RuntimeError: Cannot use AsyncMongoClient in different event loop` by scoping PyMongo test fixtures to function level in `backend/tests/conftest.py`.
+- **Full Backend Test Suite Execution**: 35 passed, 0 failed, 0 skipped against live Docker `mongo:7.0` container on port 27017.
+- **Frontend Favicon & Windows Drive Build Fix**: Resolved Webpack `readlink EISDIR` error on Windows external drive volume by migrating `favicon.ico` to `public/` and introducing `patch-readlink.js` node preload script.
+- **Frontend Production Build Verification**: `npm run build` completed successfully (14 static & dynamic pages compiled).
+- **TypeScript Strict Compliance**: `npx tsc --noEmit` verified with 0 errors.
 
 #### Added
 - Added `scikit-learn` (v1.9.0) and `numpy` (v2.4.6) to `backend/requirements.txt`.

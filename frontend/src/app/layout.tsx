@@ -16,6 +16,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Bheem — AI & Data Science Workspace",
   description: "Desktop-first AI research, ML experiment tracking, and RAG laboratory.",
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({

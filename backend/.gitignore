@@ -41,5 +41,6 @@ env/
 .coverage
 htmlcov/
 
-# Local databases / binaries
+# Local databases / binaries / uploads
 .mongodb/
+storage/
