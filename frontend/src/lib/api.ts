@@ -217,3 +217,89 @@ export async function deleteExperiment(experimentId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+// Phase 5 Knowledge Base Interfaces & Methods
+export interface KBDocument {
+  id: string;
+  project_id: string;
+  name: string;
+  description?: string;
+  original_filename: string;
+  file_type: "pdf" | "docx" | "txt" | "md" | string;
+  mime_type: string;
+  file_size: number;
+  status: "uploaded" | "processing" | "indexing" | "ready" | "failed" | string;
+  error_message?: string;
+  page_count: number;
+  character_count: number;
+  word_count: number;
+  chunk_count: number;
+  embedding_model?: string;
+  embedding_dimension?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentChunk {
+  chunk_id: string;
+  document_id: string;
+  project_id: string;
+  chunk_index: number;
+  text: string;
+  page_number?: number;
+  section?: string;
+  character_start: number;
+  character_end: number;
+  embedding_model?: string;
+}
+
+export async function fetchProjectDocuments(projectId: string): Promise<KBDocument[]> {
+  return request<KBDocument[]>(`/projects/${projectId}/documents`);
+}
+
+export async function uploadDocument(
+  projectId: string,
+  file: File,
+  name?: string,
+  description?: string
+): Promise<KBDocument> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (name) formData.append("name", name);
+  if (description) formData.append("description", description);
+
+  return request<KBDocument>(`/projects/${projectId}/documents`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function fetchDocument(documentId: string): Promise<KBDocument> {
+  return request<KBDocument>(`/documents/${documentId}`);
+}
+
+export async function fetchDocumentChunks(documentId: string): Promise<DocumentChunk[]> {
+  return request<DocumentChunk[]>(`/documents/${documentId}/chunks`);
+}
+
+export async function updateDocument(
+  documentId: string,
+  payload: { name?: string; description?: string }
+): Promise<KBDocument> {
+  return request<KBDocument>(`/documents/${documentId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteDocument(documentId: string): Promise<void> {
+  await request<{ id: string }>(`/documents/${documentId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function fetchVectorDbHealth(): Promise<{ status: string; service: string }> {
+  return request<{ status: string; service: string }>("/health/vector-db");
+}
+

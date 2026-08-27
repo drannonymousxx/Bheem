@@ -46,3 +46,35 @@ MongoDB is the primary application database for Bheem, storing application entit
   "updated_at": "ISODate"
 }
 ```
+
+### 4. `documents` (Phase 5 Implemented)
+```json
+{
+  "_id": "ObjectId",
+  "project_id": "ObjectId",
+  "name": "Bheem System Architecture Spec",
+  "description": "Technical specifications for RAG ingestion pipeline",
+  "original_filename": "architecture_spec.pdf",
+  "file_type": "pdf", // pdf, docx, txt, md
+  "mime_type": "application/pdf",
+  "file_size": 2458120,
+  "storage_path": "projects/60d5ecf8f1b2c51234567890/documents/60d5ecf8f1b2c51234567899.pdf",
+  "status": "ready", // uploaded, processing, indexing, ready, failed
+  "error_message": null,
+  "page_count": 12,
+  "character_count": 18450,
+  "word_count": 2890,
+  "chunk_count": 38,
+  "embedding_model": "all-MiniLM-L6-v2",
+  "embedding_dimension": 384,
+  "created_at": "ISODate",
+  "updated_at": "ISODate"
+}
+```
+
+**Indexes for `documents`**:
+- `project_id` (ascending)
+- `created_at` (descending)
+- `status` (ascending)
+- `(project_id, created_at)` (compound index)
+

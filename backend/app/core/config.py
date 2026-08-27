@@ -13,6 +13,15 @@ class Settings(BaseSettings):
     MAX_DATASET_SIZE_MB: int = 100
     MAX_TRAINING_ROWS: int = 50000
 
+    # Qdrant & Embedding Settings (Phase 5)
+    QDRANT_URL: str = "http://localhost:6333"
+    QDRANT_COLLECTION_PREFIX: str = "bheem_docs"
+    EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
+    EMBEDDING_DIMENSION: int = 384
+    MAX_DOCUMENT_SIZE_MB: int = 25
+    CHUNK_SIZE: int = 500
+    CHUNK_OVERLAP: int = 50
+
     @field_validator("CORS_ORIGINS", mode="before")
     def parse_cors_origins(cls, v: Union[List[str], str]) -> List[str]:
         if isinstance(v, str):

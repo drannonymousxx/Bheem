@@ -12,6 +12,11 @@ class StorageService(ABC):
         pass
 
     @abstractmethod
+    def save_document(self, file_bytes: bytes, project_id: str, document_id: str, extension: str) -> str:
+        """Saves document bytes securely and returns the relative storage path."""
+        pass
+
+    @abstractmethod
     def get_path(self, relative_path: str) -> Path:
         """Returns resolved absolute Path object for a given relative storage path."""
         pass
@@ -40,6 +45,14 @@ class LocalStorageService(StorageService):
             raise ValueError(f"Unsupported storage file extension: {ext}")
         return ext
 
+    def _sanitize_document_extension(self, extension: str) -> str:
+        ext = extension.lstrip(".").lower()
+        if ext in ["markdown", "md"]:
+            return "md"
+        if ext not in ["pdf", "docx", "txt", "md"]:
+            raise ValueError(f"Unsupported document storage file extension: {ext}")
+        return ext
+
     def save(self, file_bytes: bytes, project_id: str, dataset_id: str, extension: str) -> str:
         ext = self._sanitize_extension(extension)
         # Store under projects/{project_id}/{dataset_id}.{ext} using generated safe name
@@ -61,6 +74,26 @@ class LocalStorageService(StorageService):
             f.write(file_bytes)
 
         # Return relative path for database storage
+        return str(rel_dir / filename).replace("\\", "/")
+
+    def save_document(self, file_bytes: bytes, project_id: str, document_id: str, extension: str) -> str:
+        ext = self._sanitize_document_extension(extension)
+        rel_dir = Path("projects") / project_id / "documents"
+        target_dir = (self.base_path / rel_dir).resolve()
+
+        if not target_dir.is_relative_to(self.base_path):
+            raise ValueError("Path traversal attempt detected in document storage path.")
+
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        filename = f"{document_id}.{ext}"
+        target_file = (target_dir / filename).resolve()
+        if not target_file.is_relative_to(self.base_path):
+            raise ValueError("Path traversal attempt detected in document filename.")
+
+        with open(target_file, "wb") as f:
+            f.write(file_bytes)
+
         return str(rel_dir / filename).replace("\\", "/")
 
     def get_path(self, relative_path: str) -> Path:
