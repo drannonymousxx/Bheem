@@ -303,3 +303,248 @@ export async function fetchVectorDbHealth(): Promise<{ status: string; service: 
   return request<{ status: string; service: string }>("/health/vector-db");
 }
 
+// Phase 6 Hybrid RAG & Chat Interfaces & Methods
+export interface RetrievedChunk {
+  chunk_id: string;
+  document_id: string;
+  document_name: string;
+  project_id: string;
+  chunk_index: number;
+  text: string;
+  score: number;
+  retrieval_method: "dense" | "sparse" | "hybrid" | string;
+  page_number?: number;
+  section?: string;
+  character_start: number;
+  character_end: number;
+  embedding_model?: string;
+}
+
+export interface RetrievalResult {
+  query: string;
+  project_id: string;
+  chunks: RetrievedChunk[];
+  dense_count: number;
+  sparse_count: number;
+  fused_count: number;
+}
+
+export interface Citation {
+  citation_index: number;
+  document_id: string;
+  document_name: string;
+  chunk_id: string;
+  page_number?: number;
+  section?: string;
+  quoted_text: string;
+}
+
+export interface Conversation {
+  id: string;
+  project_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatMessage {
+  id?: string;
+  conversation_id: string;
+  project_id: string;
+  role: "user" | "assistant";
+  content: string;
+  citations?: Citation[];
+  created_at?: string;
+}
+
+export interface ChatResponse {
+  conversation_id: string;
+  user_message: ChatMessage;
+  assistant_message: ChatMessage;
+  retrieval_summary: {
+    dense_count: number;
+    sparse_count: number;
+    fused_count: number;
+    context_count: number;
+    is_sufficient: boolean;
+  };
+}
+
+export interface RAGHealthResponse {
+  status: string;
+  mongodb: string;
+  qdrant: string;
+  embedding: string;
+  llm_provider: string;
+  llm_model: string;
+}
+
+export async function searchRag(
+  projectId: string,
+  query: string,
+  documentIds?: string[],
+  topK?: number
+): Promise<RetrievalResult> {
+  return request<RetrievalResult>(`/projects/${projectId}/rag/search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, document_ids: documentIds, top_k: topK }),
+  });
+}
+
+export async function askRag(
+  projectId: string,
+  query: string,
+  conversationId?: string,
+  documentIds?: string[]
+): Promise<ChatResponse> {
+  return request<ChatResponse>(`/projects/${projectId}/rag/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, conversation_id: conversationId, document_ids: documentIds }),
+  });
+}
+
+export async function fetchRagHealth(projectId: string): Promise<RAGHealthResponse> {
+  return request<RAGHealthResponse>(`/projects/${projectId}/rag/health`);
+}
+
+export async function createConversation(projectId: string, title?: string): Promise<Conversation> {
+  const url = title ? `/projects/${projectId}/conversations?title=${encodeURIComponent(title)}` : `/projects/${projectId}/conversations`;
+  return request<Conversation>(url, {
+    method: "POST",
+  });
+}
+
+export async function fetchConversations(projectId: string): Promise<Conversation[]> {
+  return request<Conversation[]>(`/projects/${projectId}/conversations`);
+}
+
+export async function fetchMessages(conversationId: string, projectId: string): Promise<ChatMessage[]> {
+  return request<ChatMessage[]>(`/conversations/${conversationId}/messages?project_id=${projectId}`);
+}
+
+// Phase 7 Evaluation & Model Registry Interfaces & Methods
+export interface EvaluationMetrics {
+  faithfulness: number;
+  answer_relevance: number;
+  context_precision: number;
+  context_recall: number;
+  overall_score: number;
+}
+
+export interface TestCaseResult {
+  query: string;
+  ground_truth?: string;
+  generated_answer: string;
+  retrieved_contexts: string[];
+  faithfulness: number;
+  answer_relevance: number;
+  context_precision: number;
+  context_recall: number;
+}
+
+export interface EvaluationResponse {
+  id: string;
+  project_id: string;
+  name: string;
+  description?: string;
+  metrics: EvaluationMetrics;
+  test_cases: TestCaseResult[];
+  created_at: string;
+}
+
+export interface RegisteredModel {
+  id: string;
+  project_id: string;
+  experiment_id: string;
+  name: string;
+  version: string;
+  description?: string;
+  problem_type: string;
+  model_type: string;
+  target_column: string;
+  feature_columns: string[];
+  metrics: Record<string, any>;
+  artifact_path: string;
+  file_size: number;
+  created_at: string;
+}
+
+export interface ModelPredictResponse {
+  model_id: string;
+  model_name: string;
+  version: string;
+  problem_type: string;
+  predictions: (number | string)[];
+  probabilities?: number[][];
+}
+
+export async function fetchProjectEvaluations(projectId: string): Promise<EvaluationResponse[]> {
+  return request<EvaluationResponse[]>(`/projects/${projectId}/evaluations`);
+}
+
+export async function runEvaluation(
+  projectId: string,
+  payload: {
+    name: string;
+    description?: string;
+    test_cases: {
+      query: string;
+      ground_truth?: string;
+      generated_answer?: string;
+      retrieved_contexts?: string[];
+    }[];
+  }
+): Promise<EvaluationResponse> {
+  return request<EvaluationResponse>(`/projects/${projectId}/evaluations/run`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchEvaluation(evalId: string): Promise<EvaluationResponse> {
+  return request<EvaluationResponse>(`/evaluations/${evalId}`);
+}
+
+export async function fetchProjectModels(projectId: string): Promise<RegisteredModel[]> {
+  return request<RegisteredModel[]>(`/projects/${projectId}/models`);
+}
+
+export async function registerModel(
+  projectId: string,
+  payload: { experiment_id: string; name: string; description?: string }
+): Promise<RegisteredModel> {
+  return request<RegisteredModel>(`/projects/${projectId}/models/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchModel(modelId: string): Promise<RegisteredModel> {
+  return request<RegisteredModel>(`/models/${modelId}`);
+}
+
+export function getModelDownloadUrl(modelId: string): string {
+  return `${API_BASE_URL}/models/${modelId}/download`;
+}
+
+export async function predictModel(
+  modelId: string,
+  inputs: Record<string, any>[]
+): Promise<ModelPredictResponse> {
+  return request<ModelPredictResponse>(`/models/${modelId}/predict`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ inputs }),
+  });
+}
+
+export async function fetchSystemHealth(): Promise<Record<string, any>> {
+  return request<Record<string, any>>("/health");
+}
+
+
+

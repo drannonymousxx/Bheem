@@ -129,3 +129,80 @@ class QdrantVectorStore:
             return result.count
         except Exception:
             return 0
+
+    def search_dense(
+        self,
+        query_vector: List[float],
+        project_id: str,
+        document_ids: Optional[List[str]] = None,
+        top_k: Optional[int] = None,
+        min_score: Optional[float] = None,
+        collection_name: Optional[str] = None,
+    ) -> List[Any]:
+        """Executes semantic dense vector similarity search with strict project isolation."""
+        from app.schemas.rag import RetrievedChunk
+        from qdrant_client.models import MatchAny
+
+        target_collection = collection_name or settings.QDRANT_COLLECTION_PREFIX
+        limit = top_k or settings.RAG_TOP_K_DENSE
+        threshold = min_score if min_score is not None else settings.RAG_MIN_RELEVANCE_SCORE
+
+        try:
+            collections = [c.name for c in self.client.get_collections().collections]
+            if target_collection not in collections:
+                return []
+
+            # Enforce strict project_id payload filter
+            must_conditions = [
+                FieldCondition(key="project_id", match=MatchValue(value=project_id))
+            ]
+            if document_ids:
+                must_conditions.append(
+                    FieldCondition(key="document_id", match=MatchAny(any=document_ids))
+                )
+
+            filter_condition = Filter(must=must_conditions)
+
+            # Query Qdrant vector store
+            query_res = self.client.query_points(
+                collection_name=target_collection,
+                query=query_vector,
+                query_filter=filter_condition,
+                limit=limit,
+                score_threshold=threshold if threshold > 0.0 else None,
+            )
+            search_results = query_res.points
+
+
+            retrieved_chunks: List[RetrievedChunk] = []
+            for hit in search_results:
+                payload = hit.payload or {}
+                # Security sanity check: Ensure payload project_id matches requested project_id
+                if str(payload.get("project_id")) != str(project_id):
+                    continue
+
+                retrieved_chunks.append(
+                    RetrievedChunk(
+                        chunk_id=payload.get("chunk_id", str(hit.id)),
+                        document_id=str(payload.get("document_id")),
+                        document_name=payload.get("document_name", "Document"),
+                        project_id=str(payload.get("project_id")),
+                        chunk_index=payload.get("chunk_index", 0),
+                        text=payload.get("text", ""),
+                        score=round(float(hit.score), 4),
+                        retrieval_method="dense",
+                        page_number=payload.get("page_number"),
+                        section=payload.get("section"),
+                        character_start=payload.get("character_start", 0),
+                        character_end=payload.get("character_end", 0),
+                        embedding_model=payload.get("embedding_model"),
+                    )
+                )
+
+            # Deterministic sorting: score descending, then chunk_id ascending
+            retrieved_chunks.sort(key=lambda x: (-x.score, x.chunk_id))
+            return retrieved_chunks
+        except Exception as exc:
+            logger.error(f"Qdrant search_dense failed for project '{project_id}': {exc}")
+            return []
+

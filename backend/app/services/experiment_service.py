@@ -1,3 +1,5 @@
+import io
+import joblib
 from datetime import datetime, timezone
 from typing import List, Optional
 from bson import ObjectId
@@ -9,6 +11,7 @@ from app.repositories.experiment_repository import ExperimentRepository
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.dataset_repository import DatasetRepository
 from app.services.ml_training_service import MLTrainingService
+from app.services.storage_service import StorageService, LocalStorageService
 from app.schemas.experiment import (
     ExperimentCreate,
     ExperimentUpdate,
@@ -19,12 +22,19 @@ from app.schemas.experiment import (
 
 
 class ExperimentService:
-    def __init__(self, db: AsyncDatabase, ml_service: Optional[MLTrainingService] = None):
+    def __init__(
+        self,
+        db: AsyncDatabase,
+        ml_service: Optional[MLTrainingService] = None,
+        storage_service: Optional[StorageService] = None
+    ):
         self.db = db
         self.exp_repo = ExperimentRepository(db)
         self.project_repo = ProjectRepository(db)
         self.dataset_repo = DatasetRepository(db)
-        self.ml_service = ml_service or MLTrainingService()
+        self.storage_service = storage_service or LocalStorageService()
+        self.ml_service = ml_service or MLTrainingService(storage_service=self.storage_service)
+
 
     @staticmethod
     def _parse_object_id(id_str: str, resource_name: str = "experiment") -> ObjectId:
@@ -36,7 +46,12 @@ class ExperimentService:
         return ObjectId(id_str)
 
     @staticmethod
-    def _to_response_schema(doc: dict) -> ExperimentResponse:
+    def _to_response_schema(doc: Optional[dict]) -> ExperimentResponse:
+        if not doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Experiment record not found."
+            )
         prep_cfg = doc.get("preprocessing_config") or {}
         cm_data = None
         if doc.get("confusion_matrix"):
@@ -61,6 +76,7 @@ class ExperimentService:
             created_at=doc["created_at"],
             updated_at=doc["updated_at"],
         )
+
 
     async def create_experiment(self, project_id_str: str, payload: ExperimentCreate) -> ExperimentResponse:
         # 1. Validate Project existence
@@ -154,7 +170,7 @@ class ExperimentService:
         await self.exp_repo.update(exp_obj_id, {"status": "training", "updated_at": datetime.now(timezone.utc)})
 
         try:
-            metrics, cm_data = self.ml_service.train_and_evaluate(
+            metrics, cm_data, fitted_artifact = self.ml_service.train_and_evaluate(
                 storage_path=dataset_doc["storage_path"],
                 file_type=dataset_doc["file_type"],
                 problem_type=exp_doc["problem_type"],
@@ -165,15 +181,29 @@ class ExperimentService:
                 preprocessing_config=exp_doc.get("preprocessing_config", {}),
             )
 
+            # Serialize fitted artifact with joblib
+            buffer = io.BytesIO()
+            joblib.dump(fitted_artifact, buffer)
+            file_bytes = buffer.getvalue()
+
+            artifact_rel_path = self.storage_service.save_artifact(
+                file_bytes=file_bytes,
+                project_id=str(exp_doc["project_id"]),
+                artifact_id=experiment_id_str,
+                extension="joblib"
+            )
+
             update_payload = {
                 "status": "completed",
                 "metrics": metrics,
                 "confusion_matrix": cm_data,
+                "artifact_path": artifact_rel_path,
                 "error_message": None,
                 "updated_at": datetime.now(timezone.utc),
             }
             completed_doc = await self.exp_repo.update(exp_obj_id, update_payload)
             return self._to_response_schema(completed_doc)
+
 
         except Exception as exc:
             # Training failed -> update status to 'failed' and record error

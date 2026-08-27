@@ -30,9 +30,15 @@ async def test_db_client() -> AsyncGenerator[AsyncMongoClient, None]:
     db_manager.client = client
     db_manager.db = client[TEST_DB_NAME]
 
+    # Always start each test with a pristine clean database
+    try:
+        await client.drop_database(TEST_DB_NAME)
+    except Exception:
+        pass
+
     yield client
 
-    # Cleanup: Drop test database after session completes
+    # Cleanup: Drop test database after test completes
     try:
         await client.drop_database(TEST_DB_NAME)
         await client.close()
@@ -40,6 +46,7 @@ async def test_db_client() -> AsyncGenerator[AsyncMongoClient, None]:
         pass
     db_manager.client = None
     db_manager.db = None
+
 
 
 @pytest_asyncio.fixture
@@ -55,10 +62,14 @@ async def cleanup_test_collections(test_db_client: AsyncMongoClient):
     yield
 
 
+
+
 @pytest_asyncio.fixture
 async def async_client(test_db_client: AsyncMongoClient) -> AsyncGenerator[AsyncClient, None]:
     """Async HTTP client fixture configured to query the FastAPI app connected to test DB."""
     test_db = test_db_client[TEST_DB_NAME]
+    original_llm_provider = settings.LLM_PROVIDER
+    settings.LLM_PROVIDER = "test"
 
     async def override_get_db() -> AsyncDatabase:
         return test_db
@@ -70,3 +81,5 @@ async def async_client(test_db_client: AsyncMongoClient) -> AsyncGenerator[Async
         yield client
 
     app.dependency_overrides.clear()
+    settings.LLM_PROVIDER = original_llm_provider
+

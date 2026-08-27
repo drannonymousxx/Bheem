@@ -192,21 +192,26 @@ async def test_upload_non_existent_project(async_client: AsyncClient, clean_csv_
 
 
 @pytest.mark.asyncio
-async def test_upload_oversized_file(async_client: AsyncClient, monkeypatch):
-    # Temporarily set max dataset size limit to 1 KB (0.001 MB)
-    monkeypatch.setattr(settings, "MAX_DATASET_SIZE_MB", 0.001)
+async def test_upload_oversized_file(async_client: AsyncClient):
+    original_limit = settings.MAX_DATASET_SIZE_MB
+    settings.MAX_DATASET_SIZE_MB = 0
 
-    proj_res = await async_client.post("/api/v1/projects", json={"name": "Oversized Project"})
-    project_id = proj_res.json()["data"]["id"]
+    try:
+        proj_res = await async_client.post("/api/v1/projects", json={"name": "Oversized Project"})
+        project_id = proj_res.json()["data"]["id"]
 
-    large_bytes = b"a" * 2000  # 2 KB > 0.001 MB
-    files = {"file": ("large.csv", large_bytes, "text/csv")}
-    response = await async_client.post(
-        f"/api/v1/projects/{project_id}/datasets",
-        files=files,
-    )
-    assert response.status_code == 413
-    assert "exceeds maximum allowed limit" in response.json()["detail"].lower()
+        large_bytes = b"a" * 2000
+        files = {"file": ("large.csv", large_bytes, "text/csv")}
+        response = await async_client.post(
+            f"/api/v1/projects/{project_id}/datasets",
+            files=files,
+        )
+        assert response.status_code == 413
+        assert "exceeds maximum allowed limit" in response.json()["detail"].lower()
+    finally:
+        settings.MAX_DATASET_SIZE_MB = original_limit
+
+
 
 
 @pytest.mark.asyncio

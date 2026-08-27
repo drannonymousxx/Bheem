@@ -96,6 +96,30 @@ class LocalStorageService(StorageService):
 
         return str(rel_dir / filename).replace("\\", "/")
 
+    def save_artifact(self, file_bytes: bytes, project_id: str, artifact_id: str, extension: str = "joblib") -> str:
+        ext = extension.lstrip(".").lower()
+        if ext not in ["joblib", "pkl", "json"]:
+            raise ValueError(f"Unsupported artifact extension: {ext}")
+
+        rel_dir = Path("projects") / project_id / "models"
+        target_dir = (self.base_path / rel_dir).resolve()
+
+        if not target_dir.is_relative_to(self.base_path):
+            raise ValueError("Path traversal attempt detected in artifact storage path.")
+
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        filename = f"{artifact_id}.{ext}"
+        target_file = (target_dir / filename).resolve()
+        if not target_file.is_relative_to(self.base_path):
+            raise ValueError("Path traversal attempt detected in artifact filename.")
+
+        with open(target_file, "wb") as f:
+            f.write(file_bytes)
+
+        return str(rel_dir / filename).replace("\\", "/")
+
+
     def get_path(self, relative_path: str) -> Path:
         # Sanitize relative path
         clean_rel = Path(relative_path)

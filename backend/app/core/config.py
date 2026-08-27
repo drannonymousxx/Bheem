@@ -22,6 +22,20 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 500
     CHUNK_OVERLAP: int = 50
 
+    # Phase 6: Hybrid RAG & LLM Settings
+    LLM_PROVIDER: str = "ollama"
+    LLM_MODEL: str = "llama3.2"
+    LLM_BASE_URL: str = "http://localhost:11434"
+    LLM_API_KEY: str = ""
+    RAG_TOP_K_DENSE: int = 10
+    RAG_TOP_K_BM25: int = 10
+    RAG_TOP_K_FUSION: int = 10
+    RAG_TOP_K_CONTEXT: int = 5
+    RAG_RRF_K: int = 60
+    RAG_MAX_CONTEXT_CHARS: int = 4000
+    RAG_MIN_RELEVANCE_SCORE: float = 0.0
+
+
     @field_validator("CORS_ORIGINS", mode="before")
     def parse_cors_origins(cls, v: Union[List[str], str]) -> List[str]:
         if isinstance(v, str):

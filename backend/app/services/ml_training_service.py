@@ -125,6 +125,15 @@ class MLTrainingService:
         # 8. Evaluation
         y_pred = model.predict(X_test_proc)
 
+        fitted_artifact = {
+            "preprocessor": preprocessor,
+            "model": model,
+            "feature_columns": feature_columns,
+            "target_column": target_column,
+            "problem_type": p_type,
+            "model_type": model_type,
+        }
+
         if p_type == "classification":
             y_prob = None
             if hasattr(model, "predict_proba"):
@@ -139,11 +148,12 @@ class MLTrainingService:
                 y_prob=y_prob,
                 averaging_strategy=averaging_strategy
             )
-            return metrics, cm_data
+            return metrics, cm_data, fitted_artifact
 
         else:  # Regression
             metrics = Evaluator.evaluate_regression(
                 y_test=y_test.to_numpy(),
                 y_pred=y_pred
             )
-            return metrics, None
+            return metrics, None, fitted_artifact
+

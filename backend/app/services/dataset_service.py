@@ -81,9 +81,10 @@ class DatasetService:
         max_bytes = settings.MAX_DATASET_SIZE_MB * 1024 * 1024
         if file_size > max_bytes:
             raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                 detail=f"Dataset file size ({round(file_size / (1024*1024), 2)} MB) exceeds maximum allowed limit ({settings.MAX_DATASET_SIZE_MB} MB)."
             )
+
 
         # 3. Validate extension
         ext = filename.split(".")[-1].lower() if "." in filename else ""
