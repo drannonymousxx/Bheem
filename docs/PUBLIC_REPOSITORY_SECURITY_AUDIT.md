@@ -32,7 +32,7 @@ All four original commits on the main branch have been rewritten to use the auth
 
 ## Repository safeguards
 
-The dependency graph, Dependabot vulnerability alerts, and dependency malware alerts were enabled on GitHub. A default-branch ruleset named Protect main was saved with Active enforcement status, no bypass entries, and restrictions on deletion and force pushing. GitHub secret scanning and push protection are unavailable in the private repository settings and must be verified after the repository is eligible for them.
+The dependency graph, Dependabot vulnerability alerts, and dependency malware alerts were enabled on GitHub. A default-branch ruleset named Protect main was saved with Active enforcement status, no bypass entries, and restrictions on deletion and force pushing. After publication, GitHub Secret Protection, push protection, and private vulnerability reporting were enabled and verified. The initial public-repository security dashboard showed zero open secret scanning alerts and zero open Dependabot vulnerability alerts.
 
 ## Operating boundary
 
