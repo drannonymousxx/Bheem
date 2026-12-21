@@ -8,7 +8,7 @@ The audit covered the working tree, all four original commits (184 distinct file
 
 No live API keys, database credentials, private keys, customer datasets, document uploads, trained models, or database dumps were identified in the reachable source history. The two historical key-like strings were nonfunctional UI placeholders. The backend environment example contains an empty LLM key and local service URLs.
 
-All four original commits have been rewritten to use the author's GitHub noreply identity. Publication requires confirmation that GitHub has removed retained access to the pre-rewrite metadata. The release preparation is taking place in the existing private repository.
+All four original commits on the main branch have been rewritten to use the author's GitHub noreply identity. The owner reviewed the historical commit metadata and approved publication of the existing repository.
 
 ## Remediations
 
