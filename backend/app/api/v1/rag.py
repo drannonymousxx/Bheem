@@ -74,7 +74,7 @@ async def search_rag(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=err_msg)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"RAG search error: {str(exc)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="RAG search failed.")
 
 
 @router.post(
@@ -128,7 +128,7 @@ async def ask_rag(
         )
     except RuntimeError as run_err:
         # LLM Provider configuration/connectivity issue
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(run_err))
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Answer generation unavailable. Check the server LLM configuration.")
     except ValueError as val_err:
         err_msg = str(val_err)
         if "not found" in err_msg.lower():

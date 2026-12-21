@@ -43,17 +43,17 @@ Bheem/
 
 ## Documentation Index
 
-- [Master Context](file:///d:/Projects/Bheem/docs/mastercontext.md) — High-level goals, philosophy, and phase breakdown.
-- [Product Specification](file:///d:/Projects/Bheem/docs/productspec.md) — Screen breakdown and functional requirements.
-- [System Architecture](file:///d:/Projects/Bheem/docs/architecture.md) — End-to-end component topology and boundaries.
-- [Technology Stack](file:///d:/Projects/Bheem/docs/techstack.md) — Tooling, libraries, and frameworks.
-- [Database Architecture](file:///d:/Projects/Bheem/docs/database.md) — MongoDB collection schemas and storage rules.
-- [API Specification](file:///d:/Projects/Bheem/docs/api.md) — REST API endpoints and payload schemas.
-- [Frontend Architecture](file:///d:/Projects/Bheem/docs/frontend.md) — Next.js layout, components, and state management.
-- [Backend Architecture](file:///d:/Projects/Bheem/docs/backend.md) — FastAPI service layer design and domain isolation.
-- [Development Guide](file:///d:/Projects/Bheem/docs/development.md) — Local setup and development workflows.
-- [Architectural Decisions](file:///d:/Projects/Bheem/docs/desicions.md) — ADRs tracking major architecture choices.
-- [Changelog](file:///d:/Projects/Bheem/docs/chanellog.md) — Project revision history.
+- [Master Context](mastercontext.md) — High-level goals, philosophy, and phase breakdown.
+- [Product Specification](productspec.md) — Screen breakdown and functional requirements.
+- [System Architecture](architecture.md) — End-to-end component topology and boundaries.
+- [Technology Stack](techstack.md) — Tooling, libraries, and frameworks.
+- [Database Architecture](database.md) — MongoDB collection schemas and storage rules.
+- [API Specification](api.md) — REST API endpoints and payload schemas.
+- [Frontend Architecture](frontend.md) — Next.js layout, components, and state management.
+- [Backend Architecture](backend.md) — FastAPI service layer design and domain isolation.
+- [Development Guide](development.md) — Local setup and development workflows.
+- [Architectural Decisions](desicions.md) — ADRs tracking major architecture choices.
+- [Changelog](chanellog.md) — Project revision history.
 
 ## Development Phases
 

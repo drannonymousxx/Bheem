@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
@@ -33,10 +34,23 @@ origins = settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def restrict_browser_origins(request: Request, call_next):
+    """Reject requests from untrusted websites, including simple form POSTs."""
+    origin = request.headers.get("origin")
+    request_origin = f"{request.url.scheme}://{request.url.netloc}"
+    if origin is not None and origin != request_origin and origin not in origins:
+        return JSONResponse(status_code=403, content={"detail": "Origin not allowed."})
+    return await call_next(request)
+
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
 
 
 @app.exception_handler(Exception)

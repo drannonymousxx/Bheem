@@ -20,11 +20,15 @@ async def test_db_client() -> AsyncGenerator[AsyncMongoClient, None]:
     try:
         # Ping MongoDB database to confirm connectivity
         await client.admin.command("ping")
-    except Exception as exc:
+    except Exception:
+        await client.close()
         pytest.skip(
-            f"MongoDB connection failed on '{settings.MONGODB_URI}'. "
-            f"Skipping DB integration tests. Error: {exc}"
+            "MongoDB connection unavailable. Skipping database integration tests."
         )
+
+    if not TEST_DB_NAME.endswith("_test") or TEST_DB_NAME == settings.MONGODB_DATABASE:
+        await client.close()
+        pytest.fail("Use a separate database ending in _test for destructive integration fixtures.")
 
     # Store test client and db in db_manager so dependencies resolve cleanly
     db_manager.client = client
@@ -77,7 +81,7 @@ async def async_client(test_db_client: AsyncMongoClient) -> AsyncGenerator[Async
     app.dependency_overrides[get_db] = override_get_db
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://localhost:8000") as client:
         yield client
 
     app.dependency_overrides.clear()

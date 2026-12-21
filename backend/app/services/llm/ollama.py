@@ -28,9 +28,9 @@ class OllamaProvider(LLMProvider):
                 return data.get("response", "").strip()
         except httpx.ConnectError:
             raise RuntimeError(
-                f"Cannot connect to Ollama server at '{self.base_url}'. "
+                "Cannot connect to Ollama server. "
                 "Ensure Ollama Docker/desktop container is running or update LLM_BASE_URL."
             )
         except Exception as exc:
-            logger.error(f"Ollama generation failed: {exc}")
-            raise RuntimeError(f"Ollama generation error: {str(exc)}")
+            logger.error("Ollama generation failed (%s).", type(exc).__name__)
+            raise RuntimeError("Ollama generation failed.") from None

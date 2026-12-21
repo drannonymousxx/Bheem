@@ -33,7 +33,7 @@ RESTful API backend for Bheem built with Python 3.11+, FastAPI, Pydantic v2, and
 
 4. **Start Development Server**:
    ```bash
-   uvicorn app.main:app --reload --port 8000
+   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
    ```
 
 5. **API Documentation**:
@@ -46,4 +46,6 @@ Ensure your MongoDB instance is running, then execute:
 ```bash
 pytest
 ```
-The test suite connects to `MONGODB_DATABASE_TEST` (defaults to `bheem_test`).
+The test suite drops the configured test database before and after integration tests. Use a disposable MongoDB instance and a separate database ending in `_test`.
+
+Bheem is a local, single-user workspace. Keep the frontend, backend, MongoDB, Qdrant, and Ollama private. Store provider credentials in the backend environment only. See [deployment security](../docs/deployment.md).

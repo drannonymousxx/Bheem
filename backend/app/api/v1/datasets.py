@@ -1,8 +1,9 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, File, Form, UploadFile, Query, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, Query, HTTPException, status
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.schemas.project import StandardResponse
 from app.schemas.dataset import (
     DatasetResponse,
@@ -31,7 +32,10 @@ async def upload_dataset(
     description: Optional[str] = Form(None, description="Optional dataset description"),
     service: DatasetService = Depends(get_dataset_service),
 ):
-    file_bytes = await file.read()
+    max_size = settings.MAX_DATASET_SIZE_MB * 1024 * 1024
+    file_bytes = await file.read(max_size + 1)
+    if len(file_bytes) > max_size:
+        raise HTTPException(status_code=413, detail="Dataset exceeds the upload size limit.")
     filename = file.filename or "dataset.csv"
 
     dataset = await service.upload_dataset(

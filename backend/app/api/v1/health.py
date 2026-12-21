@@ -26,7 +26,7 @@ async def db_health_check(db: AsyncDatabase = Depends(get_db)):
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"MongoDB database connection failed: {str(exc)}"
+            detail="MongoDB database connection failed."
         )
 
 
@@ -48,6 +48,6 @@ async def vector_db_health_check():
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Vector database health check failed: {str(exc)}"
+            detail="Vector database health check failed."
         )
 

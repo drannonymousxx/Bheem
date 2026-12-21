@@ -207,7 +207,7 @@ class ExperimentService:
 
         except Exception as exc:
             # Training failed -> update status to 'failed' and record error
-            error_msg = str(exc)
+            error_msg = "Check the dataset and training configuration."
             update_payload = {
                 "status": "failed",
                 "error_message": f"ML Training failed: {error_msg}",

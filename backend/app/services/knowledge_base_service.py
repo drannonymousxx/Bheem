@@ -132,8 +132,8 @@ class KnowledgeBaseService:
             return updated_doc
 
         except Exception as exc:
-            sanitized_error = str(exc)
-            logger.error(f"Document ingestion failed for '{doc_id_str}': {sanitized_error}")
+            sanitized_error = "Check the document format and indexing service."
+            logger.error("Document ingestion failed for %s (%s).", doc_id_str, type(exc).__name__)
 
             # Compensating Operations
             await self.document_repo.update_status(

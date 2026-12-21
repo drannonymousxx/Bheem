@@ -1,50 +1,19 @@
-# Bheem — Deployment Architecture
+# Bheem deployment
 
-## Deployment Strategy
+Bheem is a single-user local workspace. Run the frontend and API on loopback and keep storage and databases private. The application requires added authentication, authorization, TLS, and resource isolation for an Internet-facing deployment.
 
-Bheem is designed for local desktop development and containerized multi-service deployment.
+## Local services
 
-## Containerization (Docker & Docker Compose)
+Use the setup instructions in the [backend README](../backend/README.md) and [developer guide](development.md). The frontend listens on 127.0.0.1 by default. For the API, start Uvicorn with `--host 127.0.0.1`.
 
-The production build runs three primary service containers:
+| Service | Local address |
+| --- | --- |
+| Frontend | `http://localhost:3000` |
+| Backend | `http://localhost:8000` |
+| MongoDB | `mongodb://localhost:27017` |
+| Qdrant | `http://localhost:6333` |
+| Ollama | `http://localhost:11434` |
 
-1. **`frontend`**: Next.js Node.js server container.
-2. **`backend`**: FastAPI Uvicorn container running Python 3.11+.
-3. **`mongodb`**: MongoDB official container with persistent volume mounts.
-4. **`qdrant`**: Qdrant vector database container (introduced in Phase 5).
+If running the databases in containers, publish ports on 127.0.0.1 only (for example, `127.0.0.1:27017:27017` and `127.0.0.1:6333:6333`), or omit host port mappings when services use a private container network. Use maintained, pinned image versions. The backend environment accepts `MONGODB_URI`, `MONGODB_DATABASE`, and `QDRANT_URL`. Set `NEXT_PUBLIC_API_URL` before building the frontend if the API address changes; this value is visible in the browser.
 
-## Sample Docker Compose Topology
-
-```yaml
-version: '3.8'
-
-services:
-  mongodb:
-    image: mongo:latest
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
-
-  backend:
-    build: ./backend
-    ports:
-      - "8000:8000"
-    environment:
-      - MONGODB_URL=mongodb://mongodb:27017
-      - DATABASE_NAME=bheem_db
-    depends_on:
-      - mongodb
-
-  frontend:
-    build: ./frontend
-    ports:
-      - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
-    depends_on:
-      - backend
-
-volumes:
-  mongo_data:
-```
+Configure `ALLOWED_HOSTS` and `CORS_ORIGINS` with the exact private hosts and browser origins. Never grant arbitrary origins or public access to MongoDB, Qdrant, or Ollama. Keep the backend `.env` file private. With an external LLM, selected excerpts and prompts leave the local workspace, so use a trusted provider and HTTPS. Choose local Ollama when using confidential data.

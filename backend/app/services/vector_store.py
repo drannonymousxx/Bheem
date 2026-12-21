@@ -28,7 +28,7 @@ class QdrantVectorStore:
             self.client.get_collections()
             return True
         except Exception as exc:
-            logger.error(f"Qdrant ping failed: {exc}")
+            logger.error("Qdrant ping failed (%s).", type(exc).__name__)
             return False
 
     def ensure_collection(self, collection_name: Optional[str] = None, dimension: Optional[int] = None) -> str:
@@ -112,7 +112,7 @@ class QdrantVectorStore:
             logger.info(f"Deleted vector points for document '{document_id}' in project '{project_id}'.")
             return True
         except Exception as exc:
-            logger.error(f"Failed to delete Qdrant points for document '{document_id}': {exc}")
+            logger.error("Failed to delete Qdrant points for document %s (%s).", document_id, type(exc).__name__)
             return False
 
     def count_document_chunks(self, project_id: str, document_id: str, collection_name: Optional[str] = None) -> int:
@@ -203,6 +203,6 @@ class QdrantVectorStore:
             retrieved_chunks.sort(key=lambda x: (-x.score, x.chunk_id))
             return retrieved_chunks
         except Exception as exc:
-            logger.error(f"Qdrant search_dense failed for project '{project_id}': {exc}")
+            logger.error("Qdrant search failed for project %s (%s).", project_id, type(exc).__name__)
             return []
 

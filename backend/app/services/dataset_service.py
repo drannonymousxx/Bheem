@@ -109,7 +109,7 @@ class DatasetService:
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"File storage failed: {str(exc)}"
+                detail="File storage failed."
             )
 
         now = datetime.now(timezone.utc)
@@ -148,7 +148,7 @@ class DatasetService:
 
         except Exception as exc:
             # Profiling failed -> mark dataset status as 'failed'
-            error_msg = f"Validation/Profiling failed: {str(exc)}"
+            error_msg = "Dataset validation or profiling failed. Check the dataset format."
             update_payload = {
                 "status": "failed",
                 "error_message": error_msg,

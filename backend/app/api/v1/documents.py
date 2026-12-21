@@ -4,6 +4,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from bson import ObjectId
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.schemas.project import StandardResponse
 from app.schemas.document import DocumentResponse, DocumentChunkResponse, DocumentUpdate
 from app.repositories.document_repository import DocumentRepository
@@ -57,8 +58,11 @@ async def upload_document(
     description: Optional[str] = Form(None, description="Optional document description"),
     service: KnowledgeBaseService = Depends(get_kb_service),
 ):
+    max_size = settings.MAX_DOCUMENT_SIZE_MB * 1024 * 1024
+    file_bytes = await file.read(max_size + 1)
+    if len(file_bytes) > max_size:
+        raise HTTPException(status_code=413, detail="Document exceeds the upload size limit.")
     try:
-        file_bytes = await file.read()
         filename = file.filename or "document.txt"
         mime_type = file.content_type
 
@@ -80,7 +84,7 @@ async def upload_document(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=err_msg)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Document ingestion failed: {str(exc)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Document ingestion failed.")
 
 
 @router.get(

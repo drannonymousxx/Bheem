@@ -177,11 +177,11 @@ class ModelRegistryService:
 
         abs_path = self.storage_service.get_path(artifact_path)
 
-        # Deserialize fitted model pipeline safely
+        # Deserialize the Bheem-generated artifact from trusted local storage.
         try:
             fitted_artifact = joblib.load(abs_path)
         except Exception as exc:
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to load model binary: {str(exc)}")
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to load model binary.")
 
         preprocessor = fitted_artifact["preprocessor"]
         model = fitted_artifact["model"]
@@ -206,7 +206,7 @@ class ModelRegistryService:
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Feature transformation or prediction failed: {str(exc)}"
+                detail="Feature transformation or prediction failed."
             )
 
         # Convert predictions to serializable Python types

@@ -1,6 +1,7 @@
 import logging
 import httpx
 from typing import Optional
+from urllib.parse import urlsplit
 from app.core.config import settings
 from app.services.llm.base import LLMProvider
 
@@ -26,6 +27,9 @@ class OpenAIProvider(LLMProvider):
         if not self.api_key and "openai.com" in self.base_url:
             raise RuntimeError("LLM_API_KEY is not configured for OpenAI provider.")
 
+        endpoint = urlsplit(self.base_url)
+        if self.api_key and endpoint.scheme != "https" and endpoint.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise RuntimeError("Remote LLM endpoints must use HTTPS when an API key is configured.")
         url = f"{self.base_url}/chat/completions"
         headers = {
             "Content-Type": "application/json",
@@ -52,7 +56,7 @@ class OpenAIProvider(LLMProvider):
                     return ""
                 return choices[0].get("message", {}).get("content", "").strip()
         except httpx.HTTPStatusError as http_err:
-            raise RuntimeError(f"OpenAI API returned HTTP {http_err.response.status_code}: {http_err.response.text}")
+            raise RuntimeError(f"OpenAI API returned HTTP {http_err.response.status_code}.") from None
         except Exception as exc:
-            logger.error(f"OpenAI generation failed: {exc}")
-            raise RuntimeError(f"OpenAI generation error: {str(exc)}")
+            logger.error("OpenAI generation failed (%s).", type(exc).__name__)
+            raise RuntimeError("OpenAI generation failed.") from None

@@ -8,7 +8,8 @@ class Settings(BaseSettings):
     MONGODB_DATABASE: str = "bheem"
     MONGODB_DATABASE_TEST: str = "bheem_test"
     API_V1_PREFIX: str = "/api/v1"
-    CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000"]
+    CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1"]
     STORAGE_DIR: str = "storage/uploads"
     MAX_DATASET_SIZE_MB: int = 100
     MAX_TRAINING_ROWS: int = 50000

@@ -75,7 +75,7 @@ class RAGService:
                         "embedding_model": c.embedding_model,
                     })
             except Exception as exc:
-                logger.warning(f"Could not load chunks for document '{d_id_str}': {exc}")
+                logger.warning("Could not load chunks for document %s (%s).", d_id_str, type(exc).__name__)
 
         return chunk_corpus
 
