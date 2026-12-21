@@ -27,8 +27,12 @@ All four original commits have been rewritten to use the author's GitHub noreply
 - The initial npm advisory scan reported one critical, three high, and one moderate vulnerable package. The clean install of the updated lockfile reported zero known vulnerabilities. Next.js 15.5.31, TypeScript checking, and the production build passed.
 - PyPA pip-audit flagged seven packages in the original minimum direct versions and seven in the 79-package installed dependency closure. The patched 79-package closure reported zero known vulnerabilities. The review is an advisory snapshot for the resolved Windows/Python 3.14 package set. Python dependencies use minimum version constraints and may resolve differently on another platform.
 - Five security regression tests passed with synthetic requests, covering host/origin rejection, bounded document and dataset uploads, upstream error redaction, and credentialed HTTPS enforcement.
-- The full database, vector store, and embedding integration paths require disposable external services and a model. No personal or production data or live LLM credentials are needed to validate the security fixes.
+- A subsequent offline backend run with the patched Python dependency overlay passed 18 tests, including all five security regressions. The 42 tests requiring MongoDB or Qdrant were skipped and the real embedding model test was deselected. No personal or production data or live LLM credentials were used.
 - Source history review identified one favicon binary and no tracked private workspace artifacts. A post-rewrite metadata scan verified GitHub noreply identity in each original commit on the main branch.
+
+## Repository safeguards
+
+The dependency graph, Dependabot vulnerability alerts, and dependency malware alerts were enabled on GitHub. A default-branch ruleset named Protect main was saved with Active enforcement status, no bypass entries, and restrictions on deletion and force pushing. GitHub secret scanning and push protection are unavailable in the private repository settings and must be verified after the repository is eligible for them.
 
 ## Operating boundary
 
